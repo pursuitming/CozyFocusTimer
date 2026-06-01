@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="zh-CN" data-scene="rain">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e16">
+<meta name="description" content="栖 · 专注小窝 — 登录">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>栖 · 回到小窝</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   栖 · 登录 — 推开门,回到你的小窝
+   ============================================================ */
+
+:root{
+  --font-display:'Fraunces','Songti SC','Noto Serif SC',Georgia,serif;
+  --font-ui:'Manrope',-apple-system,'PingFang SC','Hiragino Sans GB',
+            'Microsoft YaHei','Source Han Sans SC','Noto Sans SC',sans-serif;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --ease-soft:cubic-bezier(.4,.0,.2,1);
+  --bg-0:#070a12; --bg-1:#0f1626; --bg-2:#16223b;
+  --accent:#ecb877; --accent-2:#f3d6a6;
+  --glow:233,184,119;
+  --text:#eef2fa; --text-dim:#aab6cc; --text-faint:#69748c;
+  --glass:rgba(20,28,46,.42); --glass-2:rgba(28,38,60,.55);
+  --glass-bd:rgba(255,255,255,.10); --glass-hi:rgba(255,255,255,.16);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+
+body{
+  font-family:var(--font-ui);
+  color:var(--text);
+  background:var(--bg-0);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+
+/* ---- 背景层(与主应用完全一致) ---- */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(120% 90% at 50% -20%, rgba(var(--glow),.16), transparent 60%),
+    radial-gradient(80% 60% at 78% 18%, var(--bg-2), transparent 55%),
+    radial-gradient(90% 70% at 12% 88%, var(--bg-1), transparent 60%),
+    linear-gradient(165deg, var(--bg-0), var(--bg-1) 120%)}
+#glow{position:fixed;z-index:1;pointer-events:none;
+  width:62vmax;height:62vmax;left:50%;top:14%;
+  transform:translate(-50%,-30%);
+  background:radial-gradient(circle, rgba(var(--glow),.20), rgba(var(--glow),.06) 38%, transparent 66%);
+  filter:blur(8px);animation:breathe 9s var(--ease-soft) infinite}
+@keyframes breathe{0%,100%{opacity:.7;transform:translate(-50%,-30%) scale(1)}
+  50%{opacity:1;transform:translate(-50%,-30%) scale(1.08)}}
+#scene{position:fixed;inset:0;z-index:2;pointer-events:none}
+#vignette{position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(120% 110% at 50% 42%, transparent 52%, rgba(0,0,0,.55) 100%);
+  mix-blend-mode:multiply}
+#grain{position:fixed;inset:-50%;z-index:4;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 7s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-6%,4%)}
+  40%{transform:translate(4%,-5%)}60%{transform:translate(-3%,3%)}
+  80%{transform:translate(5%,2%)}100%{transform:translate(0,0)}}
+
+/* ---- 登录卡片(暖光窗户) ---- */
+.login-wrap{position:relative;z-index:10;width:min(420px,92vw);perspective:800px}
+.login-card{
+  position:relative;
+  padding:48px 40px 40px;
+  border-radius:32px;
+  text-align:center;
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(26px) saturate(1.25);
+  backdrop-filter:blur(26px) saturate(1.25);
+  border:1px solid var(--glass-bd);
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    inset 0 -20px 60px rgba(0,0,0,.18),
+    0 50px 80px -30px rgba(0,0,0,.7),
+    0 0 120px -40px rgba(var(--glow),.25);
+  transform:translateY(20px);opacity:0;
+  animation:cardIn 1s var(--ease) .2s forwards}
+@keyframes cardIn{to{transform:none;opacity:1}}
+
+/* 窗户光晕(卡片背后的暖光) */
+.login-card::before{
+  content:'';position:absolute;inset:-60px;z-index:-1;border-radius:50%;
+  background:radial-gradient(circle, rgba(var(--glow),.18), transparent 65%);
+  filter:blur(40px);pointer-events:none}
+
+/* ---- 品牌 ---- */
+.brand{margin-bottom:8px;animation:rise .9s var(--ease) .3s both}
+.brand h1{font-family:var(--font-display);font-weight:400;font-size:52px;
+  color:var(--text);letter-spacing:1px;
+  text-shadow:0 2px 30px rgba(var(--glow),.3)}
+.brand p{font-size:12.5px;letter-spacing:6px;text-transform:uppercase;
+  color:var(--text-faint);margin-top:4px}
+.brand .sub{font-size:14px;letter-spacing:1.5px;color:var(--text-dim);
+  margin-top:12px;line-height:1.6;font-weight:300}
+
+/* ---- Tab 切换 ---- */
+.tabs{display:flex;gap:4px;padding:5px;border-radius:14px;
+  background:rgba(0,0,0,.16);border:1px solid var(--glass-bd);
+  margin:28px 0 24px;animation:rise .9s var(--ease) .4s both}
+.tabs button{
+  flex:1;font-family:var(--font-ui);font-size:14px;font-weight:500;
+  letter-spacing:1px;padding:10px;border:0;border-radius:10px;
+  background:none;color:var(--text-dim);cursor:pointer;
+  transition:.35s var(--ease)}
+.tabs button:hover{color:var(--text)}
+.tabs button.on{
+  color:#1a1208;
+  background:linear-gradient(180deg,var(--accent-2),var(--accent));
+  box-shadow:0 6px 18px -6px rgba(var(--glow),.7)}
+
+/* ---- 表单 ---- */
+.form-area{position:relative}
+.form{display:flex;flex-direction:column;gap:14px;
+  max-height:0;overflow:hidden;opacity:0;
+  transition:all .45s var(--ease);pointer-events:none}
+.form.active{max-height:600px;opacity:1;pointer-events:auto}
+.form.exit{max-height:0;opacity:0;pointer-events:none}
+
+.field{position:relative;text-align:left}
+.field label{
+  display:block;font-size:12px;font-weight:600;letter-spacing:1px;
+  color:var(--text-dim);margin-bottom:6px}
+.field input{
+  width:100%;padding:14px 16px;border-radius:14px;
+  background:rgba(0,0,0,.18);border:1px solid var(--glass-bd);
+  color:var(--text);font-family:var(--font-ui);font-size:15px;
+  outline:none;transition:.3s var(--ease);
+  letter-spacing:.3px}
+.field input::placeholder{color:var(--text-faint);font-size:14px}
+.field input:focus{
+  border-color:rgba(var(--glow),.5);
+  box-shadow:0 0 0 3px rgba(var(--glow),.12),
+    0 0 20px -8px rgba(var(--glow),.3)}
+
+/* 密码可见切换 */
+.field .toggle-pw{
+  position:absolute;right:14px;top:36px;
+  background:none;border:0;color:var(--text-faint);
+  cursor:pointer;font-size:16px;padding:4px;
+  transition:.25s}
+.field .toggle-pw:hover{color:var(--accent)}
+
+/* ---- 按钮 ---- */
+.submit-btn{
+  width:100%;padding:16px;border:0;border-radius:16px;
+  font-family:var(--font-ui);font-weight:600;font-size:16px;
+  letter-spacing:2px;color:#1a1208;
+  background:linear-gradient(180deg,var(--accent-2),var(--accent));
+  cursor:pointer;margin-top:6px;
+  box-shadow:0 14px 34px -12px rgba(var(--glow),.85),
+    inset 0 1px 0 rgba(255,255,255,.4);
+  transition:.4s var(--ease);
+  position:relative;overflow:hidden}
+.submit-btn:hover{
+  transform:translateY(-2px);
+  box-shadow:0 20px 44px -12px rgba(var(--glow),1)}
+.submit-btn:active{transform:translateY(0)}
+.submit-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.submit-btn::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);
+  transform:translateX(-100%);transition:.6s}
+.submit-btn:hover::after{transform:translateX(100%)}
+
+/* ---- 错误/成功提示 ---- */
+.msg{text-align:center;font-size:13px;letter-spacing:.3px;
+  min-height:20px;margin-top:8px;transition:.3s}
+.msg.err{color:#ff8a8a}
+.msg.ok{color:var(--accent)}
+
+/* ---- 底部 ---- */
+.foot{margin-top:24px;font-size:12px;color:var(--text-faint);
+  letter-spacing:.5px;animation:rise .9s var(--ease) .6s both}
+.foot a{color:var(--accent);text-decoration:none}
+.foot a:hover{text-decoration:underline}
+
+/* ---- 装饰:窗户横梁 ---- */
+.window-bar{position:absolute;top:50%;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--glass-bd),transparent);
+  pointer-events:none;opacity:.5}
+.window-bar-v{position:absolute;left:50%;top:0;bottom:0;width:1px;
+  background:linear-gradient(180deg,transparent,var(--glass-bd),transparent);
+  pointer-events:none;opacity:.3}
+
+/* ---- 入场动画 ---- */
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.reveal{opacity:0;transform:translateY(16px);animation:rise .9s var(--ease) forwards}
+
+/* ---- 场景选择(登录页底部) ---- */
+.scene-dock{position:fixed;z-index:20;bottom:28px;left:50%;
+  transform:translateX(-50%);
+  display:flex;gap:10px;
+  animation:rise .9s var(--ease) .8s both}
+.scene-dock button{
+  width:40px;height:40px;border-radius:12px;
+  border:1px solid var(--glass-bd);
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  color:var(--text-dim);font-size:16px;cursor:pointer;
+  transition:.4s var(--ease);position:relative}
+.scene-dock button:hover{
+  transform:translateY(-3px);color:var(--text);
+  border-color:var(--glass-hi)}
+.scene-dock button.on{
+  color:var(--accent);border-color:rgba(var(--glow),.5);
+  box-shadow:0 0 0 1px rgba(var(--glow),.25),
+    0 10px 30px -10px rgba(var(--glow),.5)}
+
+/* ---- 响应式 ---- */
+@media (max-width:480px){
+  .login-card{padding:36px 24px 32px;border-radius:24px}
+  .brand h1{font-size:42px}
+  .brand .sub{font-size:13px}
+  .scene-dock{gap:8px;bottom:20px}
+  .scene-dock button{width:36px;height:36px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  #glow,#grain{animation:none}
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<div id="bg"></div>
+<div id="glow"></div>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+<div id="grain"></div>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="window-bar"></div>
+    <div class="window-bar-v"></div>
+
+    <div class="brand">
+      <h1>栖</h1>
+      <p>FOCUS NOOK</p>
+      <div class="sub">推开门,回到你的小窝</div>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button class="on" data-tab="login">登录</button>
+      <button data-tab="register">注册</button>
+    </div>
+
+    <div class="form-area">
+      <!-- 登录表单 -->
+      <form class="form active" id="loginForm" data-form="login">
+        <div class="field">
+          <label>用户名</label>
+          <input type="text" id="loginUsername" placeholder="输入用户名" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label>密码</label>
+          <input type="password" id="loginPassword" placeholder="输入密码" autocomplete="current-password" required>
+          <button type="button" class="toggle-pw" onclick="togglePw('loginPassword',this)">👁</button>
+        </div>
+        <button type="submit" class="submit-btn">回到小窝</button>
+        <div class="msg" id="loginMsg"></div>
+      </form>
+
+      <!-- 注册表单 -->
+      <form class="form" id="registerForm" data-form="register">
+        <div class="field">
+          <label>用户名</label>
+          <input type="text" id="regUsername" placeholder="3-50 个字符" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label>邮箱</label>
+          <input type="email" id="regEmail" placeholder="your@email.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label>密码</label>
+          <input type="password" id="regPassword" placeholder="至少 6 位" autocomplete="new-password" required>
+          <button type="button" class="toggle-pw" onclick="togglePw('regPassword',this)">👁</button>
+        </div>
+        <div class="field">
+          <label>昵称 <span style="font-weight:300;color:var(--text-faint)">(选填)</span></label>
+          <input type="text" id="regNickname" placeholder="你希望被叫什么？" autocomplete="nickname">
+        </div>
+        <button type="submit" class="submit-btn">创建小窝</button>
+        <div class="msg" id="regMsg"></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="scene-dock" id="sceneDock">
+  <button data-s="rain" class="on" title="深夜雨窗">🌧</button>
+  <button data-s="fire" title="冬日暖炉">🔥</button>
+  <button data-s="sakura" title="樱花夜">🌸</button>
+  <button data-s="starry" title="静谧星空">✨</button>
+  <button data-s="sea" title="海边夜浪">🌊</button>
+  <button data-s="cafe" title="深夜咖啡馆">☕</button>
+</div>
+
+<script>
+/* ============================================================
+   场景切换 + 粒子(与主应用一致)
+   ============================================================ */
+const cv = document.getElementById('scene'), ctx = cv.getContext('2d');
+let W, H, parts = [], scene = 'rain';
+let reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+function resize() {
+  W = cv.width = innerWidth * devicePixelRatio;
+  H = cv.height = innerHeight * devicePixelRatio;
+  cv.style.width = innerWidth + 'px';
+  cv.style.height = innerHeight + 'px';
+}
+addEventListener('resize', resize); resize();
+
+function initParts() {
+  parts = [];
+  const D = devicePixelRatio;
+  if (scene === 'rain') {
+    for (let i = 0; i < 160; i++) parts.push({
+      x: Math.random() * W, y: Math.random() * H,
+      l: (8 + Math.random() * 16) * D, v: (7 + Math.random() * 7) * D,
+      w: (.6 + Math.random() * .7) * D
+    });
+  } else if (scene === 'fire') {
+    for (let i = 0; i < 70; i++) parts.push({
+      x: Math.random() * W, y: H + Math.random() * H,
+      r: (1 + Math.random() * 2.4) * D, v: (.6 + Math.random() * 1.6) * D,
+      drift: (Math.random() - .5) * .7 * D, a: Math.random(), tw: Math.random() * Math.PI * 2
+    });
+  } else if (scene === 'sakura') {
+    for (let i = 0; i < 46; i++) parts.push({
+      x: Math.random() * W, y: -Math.random() * H,
+      r: (4 + Math.random() * 4) * D, v: (.7 + Math.random() * 1.1) * D,
+      sway: Math.random() * Math.PI * 2, sp: .01 + Math.random() * .02,
+      rot: Math.random() * Math.PI, vr: (Math.random() - .5) * .04
+    });
+  } else if (scene === 'starry') {
+    for (let i = 0; i < 92; i++) parts.push({
+      x: Math.random() * W, y: Math.random() * H * .94,
+      r: (.6 + Math.random() * 1.9) * D, base: .3 + Math.random() * .55,
+      tw: Math.random() * Math.PI * 2, sp: .008 + Math.random() * .03
+    });
+  } else if (scene === 'sea') {
+    for (let i = 0; i < 72; i++) parts.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: (1 + Math.random() * 2.2) * D, v: (.2 + Math.random() * .5) * D,
+      sway: Math.random() * Math.PI * 2, sp: .008 + Math.random() * .02,
+      a: .3 + Math.random() * .6, tw: Math.random() * Math.PI * 2,
+      tsp: .01 + Math.random() * .03
+    });
+  } else { // cafe
+    for (let i = 0; i < 60; i++) parts.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: (.8 + Math.random() * 2) * D, vx: (Math.random() - .5) * .34 * D,
+      vy: -(.1 + Math.random() * .4) * D, a: .2 + Math.random() * .5,
+      tw: Math.random() * Math.PI * 2, tsp: .005 + Math.random() * .02
+    });
+  }
+}
+
+let shoot = [];
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  const acc = getComputedStyle(document.documentElement).getPropertyValue('--glow').trim();
+  const D = devicePixelRatio;
+
+  if (scene === 'rain') {
+    ctx.strokeStyle = 'rgba(200,220,255,.22)';
+    for (const p of parts) {
+      ctx.lineWidth = p.w; ctx.beginPath();
+      ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.l * .18, p.y + p.l); ctx.stroke();
+      p.y += p.v; p.x -= p.v * .18;
+      if (p.y > H) { p.y = -p.l; p.x = Math.random() * W; }
+    }
+  } else if (scene === 'fire') {
+    for (const p of parts) {
+      p.tw += .08; const fl = .55 + Math.abs(Math.sin(p.tw)) * .45;
+      ctx.beginPath(); ctx.fillStyle = `rgba(${acc},${p.a * fl})`;
+      ctx.shadowColor = `rgba(${acc},.9)`; ctx.shadowBlur = 10 * D;
+      ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+      p.y -= p.v; p.x += p.drift + Math.sin(p.y * .01) * .3; p.a -= .004;
+      if (p.y < -10 || p.a <= 0) { p.y = H + 10; p.x = Math.random() * W; p.a = Math.random(); }
+    }
+    ctx.shadowBlur = 0;
+  } else if (scene === 'sakura') {
+    ctx.fillStyle = `rgba(${acc},.55)`;
+    for (const p of parts) {
+      p.sway += p.sp; p.rot += p.vr;
+      const x = p.x + Math.sin(p.sway) * 22 * D;
+      ctx.save(); ctx.translate(x, p.y); ctx.rotate(p.rot);
+      ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * .55, 0, 0, 7); ctx.fill();
+      ctx.restore();
+      p.y += p.v; p.x += Math.sin(p.sway) * .3;
+      if (p.y > H + 10) { p.y = -10; p.x = Math.random() * W; }
+    }
+  } else if (scene === 'starry') {
+    for (const s of parts) {
+      s.tw += s.sp; const a = s.base * (.5 + .5 * Math.sin(s.tw));
+      ctx.fillStyle = `rgba(233,239,255,${a})`;
+      ctx.shadowColor = `rgba(${acc},.9)`; ctx.shadowBlur = s.r * 2.4;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
+      if (s.r > 1.5 * D) {
+        ctx.strokeStyle = `rgba(233,239,255,${a * .8})`; ctx.lineWidth = .6 * D;
+        ctx.beginPath();
+        ctx.moveTo(s.x - s.r * 2.6, s.y); ctx.lineTo(s.x + s.r * 2.6, s.y);
+        ctx.moveTo(s.x, s.y - s.r * 2.6); ctx.lineTo(s.x, s.y + s.r * 2.6);
+        ctx.stroke();
+      }
+    }
+    ctx.shadowBlur = 0;
+    if (Math.random() < .006 && shoot.length < 2) shoot.push({
+      x: Math.random() * W * .7 + W * .15, y: Math.random() * H * .35 + 20,
+      vx: (7 + Math.random() * 5) * D, vy: (2.4 + Math.random() * 2) * D, life: 1
+    });
+    for (let i = shoot.length - 1; i >= 0; i--) {
+      const m = shoot[i];
+      const tx = m.x - m.vx * 9, ty = m.y - m.vy * 9;
+      const g = ctx.createLinearGradient(m.x, m.y, tx, ty);
+      g.addColorStop(0, `rgba(233,239,255,${m.life * .9})`); g.addColorStop(1, 'rgba(233,239,255,0)');
+      ctx.strokeStyle = g; ctx.lineWidth = 2 * D; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(tx, ty); ctx.stroke();
+      m.x += m.vx; m.y += m.vy; m.life -= .012;
+      if (m.life <= 0 || m.x > W + 40 || m.y > H + 40) shoot.splice(i, 1);
+    }
+  } else if (scene === 'sea') {
+    for (const p of parts) {
+      p.tw += p.tsp; const fl = .4 + .6 * Math.abs(Math.sin(p.tw));
+      ctx.fillStyle = `rgba(${acc},${p.a * fl * .7})`;
+      ctx.shadowColor = `rgba(${acc},.85)`; ctx.shadowBlur = 8 * D;
+      ctx.beginPath(); ctx.arc(p.x + Math.sin(p.sway) * 16 * D, p.y, p.r, 0, 7); ctx.fill();
+      p.y -= p.v; p.sway += p.sp; p.a -= .0007;
+      if (p.y < -10 || p.a <= 0) { p.y = H + 10; p.x = Math.random() * W; p.a = .3 + Math.random() * .6; }
+    }
+    ctx.shadowBlur = 0;
+  } else { // cafe
+    for (const p of parts) {
+      p.tw += p.tsp; const fl = .55 + .45 * Math.sin(p.tw);
+      ctx.fillStyle = `rgba(${acc},${p.a * fl * .6})`;
+      ctx.shadowColor = `rgba(${acc},.7)`; ctx.shadowBlur = 6 * D;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+      p.x += p.vx + Math.sin(p.tw) * .18; p.y += p.vy;
+      if (p.y < -12) { p.y = H + 12; p.x = Math.random() * W; }
+      if (p.x < -12) p.x = W + 12; else if (p.x > W + 12) p.x = -12;
+    }
+    ctx.shadowBlur = 0;
+  }
+  if (!reduce) requestAnimationFrame(draw);
+}
+
+const SCENE_VARS = {
+  rain:   { bg0:'#070a12',bg1:'#0f1626',bg2:'#16223b',accent:'#ecb877',accent2:'#f3d6a6',glow:'233,184,119',text:'#eef2fa',dim:'#aab6cc',faint:'#69748c',glass:'rgba(20,28,46,.42)',glass2:'rgba(28,38,60,.55)',gbd:'rgba(255,255,255,.10)',ghi:'rgba(255,255,255,.16)'},
+  fire:   { bg0:'#0e0805',bg1:'#1d1109',bg2:'#2c1a0c',accent:'#ff9a52',accent2:'#ffc78a',glow:'255,138,68',text:'#fbeee2',dim:'#d3b59e',faint:'#8a6b53',glass:'rgba(38,22,12,.42)',glass2:'rgba(48,28,15,.55)',gbd:'rgba(255,205,160,.12)',ghi:'rgba(255,220,180,.18)'},
+  sakura: { bg0:'#0f0a12',bg1:'#1f1320',bg2:'#321b30',accent:'#f3a9b8',accent2:'#f7cbb0',glow:'243,169,184',text:'#f6ecf0',dim:'#cdb2c0',faint:'#866678',glass:'rgba(34,20,32,.42)',glass2:'rgba(46,26,42,.55)',gbd:'rgba(255,215,228,.12)',ghi:'rgba(255,225,235,.18)'},
+  starry: { bg0:'#06060f',bg1:'#0d0c20',bg2:'#191734',accent:'#b7c2ee',accent2:'#e3e8ff',glow:'150,170,235',text:'#eef0fb',dim:'#aeb4d2',faint:'#6d7396',glass:'rgba(18,18,40,.42)',glass2:'rgba(26,26,54,.55)',gbd:'rgba(255,255,255,.10)',ghi:'rgba(255,255,255,.16)'},
+  sea:    { bg0:'#04090e',bg1:'#07202a',bg2:'#0d3a44',accent:'#74cabb',accent2:'#c2ebe2',glow:'92,196,182',text:'#e9f4f2',dim:'#a4c0bb',faint:'#5f7d78',glass:'rgba(8,26,32,.42)',glass2:'rgba(12,40,48,.55)',gbd:'rgba(190,235,228,.12)',ghi:'rgba(210,245,238,.18)'},
+  cafe:   { bg0:'#0c0805',bg1:'#1b1109',bg2:'#2c1c10',accent:'#d9a566',accent2:'#f0cf9c',glow:'214,150,92',text:'#f4e9da',dim:'#cab09a',faint:'#857058',glass:'rgba(32,20,12,.44)',glass2:'rgba(44,28,16,.56)',gbd:'rgba(255,222,180,.12)',ghi:'rgba(255,232,196,.18)'}
+};
+
+function setScene(name) {
+  scene = name;
+  const r = document.documentElement.style;
+  const v = SCENE_VARS[name];
+  r.setProperty('--bg-0', v.bg0); r.setProperty('--bg-1', v.bg1); r.setProperty('--bg-2', v.bg2);
+  r.setProperty('--accent', v.accent); r.setProperty('--accent-2', v.accent2);
+  r.setProperty('--glow', v.glow); r.setProperty('--text', v.text);
+  r.setProperty('--text-dim', v.dim); r.setProperty('--text-faint', v.faint);
+  r.setProperty('--glass', v.glass); r.setProperty('--glass-2', v.glass2);
+  r.setProperty('--glass-bd', v.gbd); r.setProperty('--glass-hi', v.ghi);
+  document.querySelectorAll('.scene-dock button').forEach(b =>
+    b.classList.toggle('on', b.dataset.s === name));
+  initParts();
+}
+
+/* ============================================================
+   表单切换
+   ============================================================ */
+const $ = s => document.querySelector(s);
+let currentForm = 'login';
+
+document.querySelectorAll('#tabs button').forEach(btn => {
+  btn.onclick = () => {
+    const tab = btn.dataset.tab;
+    if (tab === currentForm) return;
+    btn.classList.add('on');
+    document.querySelector(`#tabs button[data-tab="${currentForm}"]`).classList.remove('on');
+
+    const out = $(`[data-form="${currentForm}"]`);
+    const inp = $(`[data-form="${tab}"]`);
+    out.classList.remove('active'); out.classList.add('exit');
+    setTimeout(() => { out.classList.remove('exit'); }, 450);
+    inp.classList.add('active');
+    currentForm = tab;
+    clearMsg();
+  };
+});
+
+function clearMsg() {
+  $('#loginMsg').textContent = '';
+  $('#regMsg').textContent = '';
+}
+
+function showMsg(id, text, type) {
+  const el = $(`#${id}`);
+  el.textContent = text;
+  el.className = `msg ${type}`;
+}
+
+function togglePw(inputId, btn) {
+  const inp = $(`#${inputId}`);
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁'; }
+}
+
+/* ============================================================
+   API 调用(自动检测后端,无后端时使用演示模式)
+   ============================================================ */
+const API_BASE = 'http://localhost:8080/api/auth';
+let demoMode = false;
+
+async function apiPost(url, body) {
+  if (demoMode) return mockApi(url, body);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '请求失败');
+    return data;
+  } catch (e) {
+    if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError')) {
+      demoMode = true;
+      return mockApi(url, body);
+    }
+    throw e;
+  }
+}
+
+// 演示模式(无后端时可用)
+function mockApi(url, body) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      const users = JSON.parse(localStorage.getItem('cozy_demo_users') || '{}');
+      if (url.includes('/register')) {
+        if (users[body.username]) return reject(new Error('用户名已存在'));
+        users[body.username] = { ...body, id: Date.now() };
+        localStorage.setItem('cozy_demo_users', JSON.stringify(users));
+        resolve({ token: 'demo_' + Date.now(), userId: Date.now(), username: body.username, nickname: body.nickname || body.username, email: body.email });
+      } else if (url.includes('/login')) {
+        const u = users[body.username];
+        if (!u || u.password !== body.password) return reject(new Error('用户名或密码错误'));
+        resolve({ token: 'demo_' + Date.now(), userId: u.id, username: u.username, nickname: u.nickname || u.username, email: u.email });
+      }
+    }, 500);
+  });
+}
+
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  clearMsg();
+  const username = $('#loginUsername').value.trim();
+  const password = $('#loginPassword').value;
+  if (!username || !password) { showMsg('loginMsg', '请填写完整', 'err'); return; }
+
+  const btn = e.target.querySelector('.submit-btn');
+  btn.disabled = true; btn.textContent = '正在推门…';
+  try {
+    const data = await apiPost(`${API_BASE}/login`, { username, password });
+    localStorage.setItem('cozy_token', data.token);
+    localStorage.setItem('cozy_user', JSON.stringify(data));
+    showMsg('loginMsg', (demoMode?'演示模式 · ':'')+'欢迎回来 🏠', 'ok');
+    setTimeout(() => { location.href = 'index.html'; }, 600);
+  } catch (err) {
+    showMsg('loginMsg', err.message, 'err');
+    btn.disabled = false; btn.textContent = '回到小窝';
+  }
+});
+
+$('#registerForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  clearMsg();
+  const username = $('#regUsername').value.trim();
+  const email = $('#regEmail').value.trim();
+  const password = $('#regPassword').value;
+  const nickname = $('#regNickname').value.trim() || undefined;
+  if (!username || !email || !password) { showMsg('regMsg', '请填写完整', 'err'); return; }
+
+  const btn = e.target.querySelector('.submit-btn');
+  btn.disabled = true; btn.textContent = '正在建造…';
+  try {
+    const data = await apiPost(`${API_BASE}/register`, { username, email, password, nickname });
+    localStorage.setItem('cozy_token', data.token);
+    localStorage.setItem('cozy_user', JSON.stringify(data));
+    showMsg('regMsg', (demoMode?'演示模式 · ':'')+'小窝建好了 🏠', 'ok');
+    setTimeout(() => { location.href = 'index.html'; }, 600);
+  } catch (err) {
+    showMsg('regMsg', err.message, 'err');
+    btn.disabled = false; btn.textContent = '创建小窝';
+  }
+});
+
+/* ============================================================
+   场景按钮 + 启动
+   ============================================================ */
+document.querySelectorAll('.scene-dock button').forEach(btn => {
+  btn.onclick = () => setScene(btn.dataset.s);
+});
+
+// 检查是否已登录
+if (localStorage.getItem('cozy_token')) {
+  // 已有 token，尝试直接进入
+  location.href = 'index.html';
+}
+
+initParts();
+if (!reduce) requestAnimationFrame(draw);
+</script>
+</body>
+</html>

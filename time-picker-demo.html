@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-CN" data-scene="rain">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>时间选择器 · 栖</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --font-display:'Fraunces','Songti SC','Noto Serif SC',Georgia,serif;
+  --font-ui:'Manrope',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --ease-soft:cubic-bezier(.4,.0,.2,1);
+  --bg-0:#070a12; --bg-1:#0f1626; --bg-2:#16223b;
+  --accent:#ecb877; --accent-2:#f3d6a6;
+  --glow:233,184,119;
+  --text:#eef2fa; --text-dim:#aab6cc; --text-faint:#69748c;
+  --glass:rgba(20,28,46,.42); --glass-2:rgba(28,38,60,.55);
+  --glass-bd:rgba(255,255,255,.10); --glass-hi:rgba(255,255,255,.16);
+  --ring-track:rgba(255,255,255,.07);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--font-ui); color:var(--text);
+  background:var(--bg-0); min-height:100vh;
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden; position:relative;
+}
+body::before{
+  content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(120% 90% at 50% -20%, rgba(var(--glow),.16), transparent 60%),
+    radial-gradient(80% 60% at 78% 18%, var(--bg-2), transparent 55%),
+    radial-gradient(90% 70% at 12% 88%, var(--bg-1), transparent 60%),
+    linear-gradient(165deg, var(--bg-0), var(--bg-1) 120%);
+}
+
+/* ---- 毛玻璃卡片 ---- */
+.glass{
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(26px) saturate(1.25);
+  backdrop-filter:blur(26px) saturate(1.25);
+  border:1px solid var(--glass-bd);
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    inset 0 -20px 60px rgba(0,0,0,.18),
+    0 30px 60px -28px rgba(0,0,0,.6);
+}
+
+/* ---- 演示布局 ---- */
+.demo{position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:28px}
+.demo h2{font-family:var(--font-display); font-weight:400; font-size:28px; letter-spacing:.5px; color:var(--text)}
+.demo p{font-size:13px; color:var(--text-faint); letter-spacing:.4px}
+
+/* ---- 触发按钮(模拟任务行) ---- */
+.task-row{
+  display:flex; align-items:center; gap:14px; padding:16px 20px; border-radius:18px;
+  background:rgba(0,0,0,.18); border:1px solid var(--glass-bd); min-width:340px;
+}
+.task-row .txt{flex:1; font-size:15px; color:var(--text); letter-spacing:.3px}
+.task-row .when-btn{
+  font-family:var(--font-ui); font-size:12.5px; letter-spacing:.5px;
+  color:var(--text-faint); background:rgba(0,0,0,.2); border:1px solid transparent;
+  padding:6px 12px; border-radius:10px; cursor:pointer; transition:.25s var(--ease);
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.task-row .when-btn:hover{color:var(--text); border-color:var(--glass-bd)}
+.task-row .when-btn.set{color:var(--accent); border-color:rgba(var(--glow),.3)}
+
+/* ============================================================
+   时间选择器 · 暖光时钟拨盘
+   ============================================================ */
+.tp-overlay{
+  position:fixed; inset:0; z-index:50; display:grid; place-items:center;
+  background:rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  opacity:0; pointer-events:none; transition:opacity .4s var(--ease);
+}
+.tp-overlay.open{opacity:1; pointer-events:auto}
+
+.tp-card{
+  width:min(340px, 88vw); padding:28px 24px 22px; border-radius:28px;
+  text-align:center; transform:translateY(16px) scale(.96);
+  transition:transform .5s var(--ease);
+}
+.tp-overlay.open .tp-card{transform:none}
+
+/* 标题 */
+.tp-title{
+  font-family:var(--font-display); font-weight:400; font-size:22px;
+  letter-spacing:.5px; color:var(--text); margin-bottom:4px;
+}
+.tp-sub{font-size:12px; color:var(--text-faint); letter-spacing:1.5px; margin-bottom:22px}
+
+/* ---- 时钟表盘 ---- */
+.tp-clock{
+  position:relative; width:240px; height:240px; margin:0 auto 20px;
+  border-radius:50%; background:rgba(0,0,0,.22); border:1px solid var(--glass-bd);
+  box-shadow:inset 0 2px 30px rgba(0,0,0,.25), 0 0 60px -20px rgba(var(--glow),.15);
+  touch-action:none; user-select:none;
+}
+
+/* 刻度 */
+.tp-ticks{position:absolute; inset:0}
+.tp-tick{
+  position:absolute; left:50%; top:50%;
+  width:2px; transform-origin:0 0;
+  border-radius:1px;
+}
+.tp-tick.major{
+  height:12px; background:rgba(var(--glow),.55);
+  box-shadow:0 0 6px rgba(var(--glow),.3);
+}
+.tp-tick.minor{height:7px; background:rgba(255,255,255,.12)}
+
+/* 数字 */
+.tp-num{
+  position:absolute; width:28px; height:28px; display:grid; place-items:center;
+  font-family:var(--font-ui); font-weight:600; font-size:13px;
+  color:var(--text-dim); border-radius:50%; cursor:pointer;
+  transition:.25s var(--ease); transform:translate(-50%,-50%);
+}
+.tp-num:hover{color:var(--text); background:rgba(var(--glow),.12)}
+.tp-num.active{
+  color:var(--bg-0); background:var(--accent);
+  box-shadow:0 0 18px rgba(var(--glow),.6), 0 4px 12px rgba(0,0,0,.3);
+  font-weight:700;
+}
+
+/* 指针 */
+.tp-hand{
+  position:absolute; left:50%; bottom:50%; width:4px;
+  transform-origin:50% 100%; border-radius:2px;
+  pointer-events:none; transition:transform .28s var(--ease);
+}
+.tp-hand.hour{
+  height:62px; margin-left:-2px;
+  background:linear-gradient(0deg, var(--accent), var(--accent-2));
+  box-shadow:0 0 14px rgba(var(--glow),.5);
+}
+.tp-hand.minute{
+  height:88px; margin-left:-1.5px;
+  background:linear-gradient(0deg, rgba(var(--glow),.7), var(--accent-2));
+  box-shadow:0 0 10px rgba(var(--glow),.35);
+}
+/* 中心圆 */
+.tp-center{
+  position:absolute; left:50%; top:50%; width:12px; height:12px;
+  margin:-6px 0 0 -6px; border-radius:50%;
+  background:var(--accent); border:2px solid var(--accent-2);
+  box-shadow:0 0 16px rgba(var(--glow),.7); z-index:2;
+}
+
+/* 选中模式指示 */
+.tp-mode-row{
+  display:flex; gap:6px; justify-content:center; margin-bottom:18px;
+}
+.tp-mode-btn{
+  font-family:var(--font-ui); font-size:13px; font-weight:500; letter-spacing:.5px;
+  padding:7px 18px; border-radius:11px; border:1px solid var(--glass-bd);
+  background:rgba(0,0,0,.15); color:var(--text-dim); cursor:pointer;
+  transition:.3s var(--ease);
+}
+.tp-mode-btn:hover{color:var(--text); border-color:var(--glass-hi)}
+.tp-mode-btn.active{
+  color:var(--bg-0); border-color:transparent;
+  background:linear-gradient(180deg, var(--accent-2), var(--accent));
+  box-shadow:0 6px 18px -6px rgba(var(--glow),.7);
+}
+
+/* 数字显示 */
+.tp-display{
+  display:flex; align-items:baseline; justify-content:center; gap:4px; margin-bottom:20px;
+}
+.tp-digit{
+  font-family:var(--font-display); font-weight:400; font-size:52px;
+  font-variant-numeric:tabular-nums; color:var(--text);
+  min-width:64px; text-align:center; cursor:pointer; padding:4px 8px;
+  border-radius:14px; transition:.25s var(--ease); position:relative;
+}
+.tp-digit:hover{background:rgba(var(--glow),.08)}
+.tp-digit.active{color:var(--accent); text-shadow:0 2px 20px rgba(var(--glow),.3)}
+.tp-colon{
+  font-family:var(--font-display); font-weight:300; font-size:44px;
+  color:var(--text-faint); margin:0 2px;
+}
+
+/* 快捷按钮 */
+.tp-quick{
+  display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:20px;
+}
+.tp-quick button{
+  font-family:var(--font-ui); font-size:11.5px; font-weight:500; letter-spacing:.4px;
+  padding:5px 12px; border-radius:9px; border:1px solid var(--glass-bd);
+  background:rgba(0,0,0,.12); color:var(--text-faint); cursor:pointer;
+  transition:.25s var(--ease);
+}
+.tp-quick button:hover{color:var(--accent); border-color:rgba(var(--glow),.3)}
+
+/* 操作按钮 */
+.tp-actions{display:flex; gap:10px}
+.tp-actions button{
+  flex:1; padding:13px 10px; border-radius:14px; cursor:pointer;
+  font-family:var(--font-ui); font-size:14px; font-weight:600; letter-spacing:1px;
+  transition:.35s var(--ease);
+}
+.tp-cancel{
+  background:rgba(0,0,0,.18); border:1px solid var(--glass-bd); color:var(--text-dim);
+}
+.tp-cancel:hover{color:var(--text); border-color:var(--glass-hi)}
+.tp-confirm{
+  border:0; color:#201609;
+  background:linear-gradient(180deg, var(--accent-2), var(--accent));
+  box-shadow:0 12px 30px -12px rgba(var(--glow),.8);
+}
+.tp-confirm:hover{transform:translateY(-2px); box-shadow:0 18px 40px -12px rgba(var(--glow),1)}
+
+/* 入场动画 */
+@keyframes rise{to{opacity:1; transform:none}}
+.reveal{opacity:0; transform:translateY(16px); animation:rise .9s var(--ease) forwards}
+</style>
+</head>
+<body>
+
+<div class="demo">
+  <h2 class="reveal" style="animation-delay:.05s">暖光时钟拨盘</h2>
+  <p class="reveal" style="animation-delay:.12s">点击任务右侧的时间按钮试试</p>
+
+  <div class="task-row reveal" style="animation-delay:.2s">
+    <span class="txt">写周报</span>
+    <button class="when-btn" id="whenBtn" onclick="openTimePicker()">＋时间</button>
+  </div>
+  <div class="task-row reveal" style="animation-delay:.28s">
+    <span class="txt">整理笔记</span>
+    <button class="when-btn set" onclick="openTimePicker()">14:30</button>
+  </div>
+</div>
+
+<!-- 时间选择器弹层 -->
+<div class="tp-overlay" id="tpOverlay">
+  <div class="tp-card glass" id="tpCard">
+    <div class="tp-title">设定提醒</div>
+    <div class="tp-sub" id="tpTaskName">写周报</div>
+
+    <!-- 模式切换:拨小时 / 拨分钟 -->
+    <div class="tp-mode-row">
+      <button class="tp-mode-btn active" id="tpModeH" onclick="setTpMode('hour')">时</button>
+      <button class="tp-mode-btn" id="tpModeM" onclick="setTpMode('minute')">分</button>
+    </div>
+
+    <!-- 时钟表盘 -->
+    <div class="tp-clock" id="tpClock">
+      <div class="tp-ticks" id="tpTicks"></div>
+      <div class="tp-hand hour" id="tpHourHand"></div>
+      <div class="tp-hand minute" id="tpMinHand"></div>
+      <div class="tp-center"></div>
+    </div>
+
+    <!-- 数字显示 -->
+    <div class="tp-display">
+      <span class="tp-digit active" id="tpHourDigit" onclick="setTpMode('hour')">09</span>
+      <span class="tp-colon">:</span>
+      <span class="tp-digit" id="tpMinDigit" onclick="setTpMode('minute')">00</span>
+    </div>
+
+    <!-- 快捷时间 -->
+    <div class="tp-quick">
+      <button onclick="quickSet(8,0)">08:00</button>
+      <button onclick="quickSet(9,0)">09:00</button>
+      <button onclick="quickSet(12,0)">12:00</button>
+      <button onclick="quickSet(14,0)">14:00</button>
+      <button onclick="quickSet(18,0)">18:00</button>
+      <button onclick="quickSet(20,0)">20:00</button>
+    </div>
+
+    <!-- 操作 -->
+    <div class="tp-actions">
+      <button class="tp-cancel" onclick="closeTimePicker()">取消</button>
+      <button class="tp-confirm" onclick="confirmTime()">确定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   时间选择器逻辑
+   ============================================================ */
+let tpHour = 9, tpMin = 0, tpMode = 'hour';  // 'hour' | 'minute'
+const CLOCK_R = 108;  // 表盘内圈半径(数字位置)
+const HAND_HOUR_R = 62;
+const HAND_MIN_R = 88;
+
+/* ---- 初始化表盘刻度 + 数字 ---- */
+function initClock(){
+  const ticksEl = document.getElementById('tpTicks');
+  const clockEl = document.getElementById('tpClock');
+  let ticksHTML = '';
+
+  for(let i = 0; i < 60; i++){
+    const angle = (i * 6 - 90) * Math.PI / 180;
+    const isMajor = i % 5 === 0;
+    const r = 110;
+    const len = isMajor ? 12 : 7;
+    const x1 = 120 + (r - len) * Math.cos(angle);
+    const y1 = 120 + (r - len) * Math.sin(angle);
+    const rot = i * 6;
+    ticksHTML += `<div class="tp-tick ${isMajor ? 'major' : 'minor'}" style="
+      left:${x1}px; top:${y1}px; transform:translate(-50%,-50%) rotate(${rot}deg);
+    "></div>`;
+  }
+  ticksEl.innerHTML = ticksHTML;
+
+  // 12 个小时数字
+  let numsHTML = '';
+  for(let h = 1; h <= 12; h++){
+    const angle = (h * 30 - 90) * Math.PI / 180;
+    const x = 120 + CLOCK_R * Math.cos(angle);
+    const y = 120 + CLOCK_R * Math.sin(angle);
+    numsHTML += `<div class="tp-num" data-h="${h}" style="left:${x}px;top:${y}px"
+      onclick="pickHour(${h})">${h}</div>`;
+  }
+  clockEl.insertAdjacentHTML('beforeend', numsHTML);
+}
+
+/* ---- 更新指针 + 高亮 ---- */
+function updateClock(){
+  const hourHand = document.getElementById('tpHourHand');
+  const minHand = document.getElementById('tpMinHand');
+  const hourDigit = document.getElementById('tpHourDigit');
+  const minDigit = document.getElementById('tpMinDigit');
+
+  // 时针:12h 制角度
+  const h12 = tpHour % 12;
+  const hAngle = h12 * 30 + tpMin * 0.5;
+  const mAngle = tpMin * 6;
+
+  hourHand.style.transform = `rotate(${hAngle}deg)`;
+  minHand.style.transform = `rotate(${mAngle}deg)`;
+
+  hourDigit.textContent = String(tpHour).padStart(2, '0');
+  minDigit.textContent = String(tpMin).padStart(2, '0');
+
+  // 高亮当前小时数字
+  document.querySelectorAll('.tp-num').forEach(el => {
+    const n = +el.dataset.h;
+    const isActive = (tpHour % 12 === 0 ? 12 : tpHour % 12) === n;
+    el.classList.toggle('active', isActive);
+  });
+
+  // 模式按钮 + 数字高亮
+  document.getElementById('tpModeH').classList.toggle('active', tpMode === 'hour');
+  document.getElementById('tpModeM').classList.toggle('active', tpMode === 'minute');
+  hourDigit.classList.toggle('active', tpMode === 'hour');
+  minDigit.classList.toggle('active', tpMode === 'minute');
+}
+
+/* ---- 拨盘交互(拖拽 / 点击) ---- */
+function getAngleFromEvent(e, clockEl){
+  const rect = clockEl.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  // screen: +x=right, +y=down → clock: 0°=12, 90°=3, 180°=6, 270°=9
+  return (Math.atan2(-(clientX - cx), clientY - cy) * 180 / Math.PI + 180 + 360) % 360;
+}
+
+function handleClockInteract(e){
+  const clockEl = document.getElementById('tpClock');
+  const angle = getAngleFromEvent(e, clockEl);
+
+  if(tpMode === 'hour'){
+    let h = Math.round(angle / 30) % 12;
+    if(h === 0) h = 12;
+    // 保持 24h 制:如果当前是 PM 且选的是 1-12,保持在下午范围
+    tpHour = h;
+  }else{
+    let m = Math.round(angle / 6) % 60;
+    tpMin = m;
+  }
+  updateClock();
+}
+
+let isDragging = false;
+const clockEl = document.getElementById('tpClock');
+
+clockEl.addEventListener('pointerdown', e => {
+  isDragging = true;
+  clockEl.setPointerCapture(e.pointerId);
+  handleClockInteract(e);
+});
+clockEl.addEventListener('pointermove', e => { if(isDragging) handleClockInteract(e); });
+clockEl.addEventListener('pointerup', () => { isDragging = false; });
+clockEl.addEventListener('pointercancel', () => { isDragging = false; });
+
+/* ---- 数字点击 ---- */
+function pickHour(h){ tpHour = h; updateClock(); }
+
+/* ---- 模式切换 ---- */
+function setTpMode(mode){
+  tpMode = mode;
+  updateClock();
+}
+
+/* ---- 快捷设置 ---- */
+function quickSet(h, m){
+  tpHour = h; tpMin = m;
+  updateClock();
+}
+
+/* ---- 打开 / 关闭 ---- */
+function openTimePicker(h, m){
+  tpHour = h ?? 9; tpMin = m ?? 0; tpMode = 'hour';
+  updateClock();
+  document.getElementById('tpOverlay').classList.add('open');
+}
+function closeTimePicker(){
+  document.getElementById('tpOverlay').classList.remove('open');
+}
+function confirmTime(){
+  const timeStr = String(tpHour).padStart(2,'0') + ':' + String(tpMin).padStart(2,'0');
+  const btn = document.getElementById('whenBtn');
+  btn.textContent = timeStr;
+  btn.classList.add('set');
+  closeTimePicker();
+}
+
+// 点遮罩关闭
+document.getElementById('tpOverlay').addEventListener('click', e => {
+  if(e.target === document.getElementById('tpOverlay')) closeTimePicker();
+});
+
+// Esc 关闭
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') closeTimePicker();
+});
+
+/* ---- 启动 ---- */
+initClock();
+updateClock();
+</script>
+</body>
+</html>
