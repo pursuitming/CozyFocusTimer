@@ -2,7 +2,10 @@ package org.example.websocket;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
-import org.example.dto.RoomDTO;
+import org.example.entity.RoomMessage;
+import org.example.entity.User;
+import org.example.repository.RoomMessageRepository;
+import org.example.repository.UserRepository;
 import org.example.security.JwtUtil;
 import org.example.service.RoomService;
 import org.springframework.stereotype.Component;
@@ -20,6 +23,8 @@ public class RoomWebSocketHandler extends TextWebSocketHandler {
 
     private final JwtUtil jwtUtil;
     private final RoomService roomService;
+    private final RoomMessageRepository messageRepository;
+    private final UserRepository userRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     // roomId -> Set<WebSocketSession>
@@ -81,6 +86,27 @@ public class RoomWebSocketHandler extends TextWebSocketHandler {
         } else if ("focus-end".equals(type)) {
             roomService.updateFocusStatus(roomId, userId, null);
             broadcast(roomId, Map.of("type", "focus-end", "userId", userId));
+        } else if ("chat".equals(type)) {
+            String content = (String) msg.get("content");
+            if (content != null && !content.trim().isEmpty()) {
+                User user = userRepository.findById(userId).orElse(null);
+                String nickname = user != null ? user.getNickname() : "匿名";
+                RoomMessage roomMsg = RoomMessage.builder()
+                        .roomId(roomId).userId(userId).nickname(nickname)
+                        .content(content.trim()).type("text").build();
+                messageRepository.save(roomMsg);
+                broadcast(roomId, Map.of("type", "chat", "userId", userId,
+                        "nickname", nickname, "content", content.trim(),
+                        "createdAt", roomMsg.getCreatedAt().toString()));
+            }
+        } else if ("flower".equals(type)) {
+            User user = userRepository.findById(userId).orElse(null);
+            String nickname = user != null ? user.getNickname() : "匿名";
+            RoomMessage roomMsg = RoomMessage.builder()
+                    .roomId(roomId).userId(userId).nickname(nickname)
+                    .content("🌸").type("flower").build();
+            messageRepository.save(roomMsg);
+            broadcast(roomId, Map.of("type", "flower", "userId", userId, "nickname", nickname));
         }
     }
 

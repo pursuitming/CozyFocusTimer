@@ -36,3 +36,18 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Windows ###
+Thumbs.db
+desktop.ini
+
+### Node ###
+node_modules/
+package-lock.json
+
+### Logs ###
+*.log
+
+### Environment ###
+.env
+*.env.local

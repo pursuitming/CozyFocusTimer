@@ -2,13 +2,17 @@ package org.example.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.example.dto.RoomDTO;
+import org.example.entity.RoomMessage;
+import org.example.repository.RoomMessageRepository;
 import org.example.service.RoomService;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/rooms")
@@ -16,6 +20,7 @@ import java.util.Map;
 public class RoomController {
 
     private final RoomService roomService;
+    private final RoomMessageRepository messageRepository;
 
     @PostMapping
     public ResponseEntity<?> create(Authentication auth, @RequestBody Map<String, String> body) {
@@ -73,5 +78,22 @@ public class RoomController {
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
+    }
+
+    @GetMapping("/{id}/messages")
+    public ResponseEntity<?> getMessages(Authentication auth, @PathVariable Long id,
+                                         @RequestParam(defaultValue = "50") int limit) {
+        List<RoomMessage> messages = messageRepository.findByRoomIdOrderByCreatedAtDesc(id, PageRequest.of(0, limit));
+        List<Map<String, Object>> result = messages.stream().map(m -> {
+            Map<String, Object> map = new java.util.HashMap<>();
+            map.put("id", m.getId());
+            map.put("userId", m.getUserId());
+            map.put("nickname", m.getNickname());
+            map.put("content", m.getContent());
+            map.put("type", m.getType());
+            map.put("createdAt", m.getCreatedAt().toString());
+            return map;
+        }).collect(Collectors.toList());
+        return ResponseEntity.ok(result);
     }
 }

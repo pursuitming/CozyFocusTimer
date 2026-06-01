@@ -3179,7 +3179,11 @@ async function renderFriendPanel(){
               <div class="friend-status ${f.isFocusing?'focusing':''}">${f.isFocusing?'🎯 '+esc(f.focusTask||'专注中'):(f.isOnline?'在线':'离线')}</div>
             </div>
             <div class="friend-stats">${f.todayMin||0}分钟<br>${f.todaySessions||0}段</div>
-            <div class="friend-actions"><button onclick="removeFriend(${f.friendId})">删除</button></div>
+            <div class="friend-actions">
+              <button onclick="sendFlower(${f.friendId},this)" title="送花">🌸</button>
+              <button onclick="sendLike(${f.friendId},this)" title="点赞">👍</button>
+              <button onclick="removeFriend(${f.friendId})">删除</button>
+            </div>
           </div>`).join('')}</div>`;
       }
     }catch(e){ content.innerHTML='<div class="empty">网络错误</div>'; }
@@ -3256,6 +3260,21 @@ async function rejectFriend(requestId){
     toast('已拒绝'); renderFriendPanel();
   }catch(e){ toast('操作失败'); }
 }
+async function sendFlower(friendId,btn){
+  try{
+    const res=await fetch(API_BASE+'/friends/'+friendId+'/flower',{method:'POST',headers:authHeaders()});
+    const data=await res.json();
+    if(res.ok){ toast('已送出一朵花 🌸'); if(btn){btn.disabled=true;btn.style.opacity='.5';} }
+    else toast(data.error||'操作失败');
+  }catch(e){ toast('网络错误'); }
+}
+async function sendLike(friendId,btn){
+  try{
+    const res=await fetch(API_BASE+'/friends/'+friendId+'/like',{method:'POST',headers:authHeaders()});
+    if(res.ok){ toast('已点赞 👍'); if(btn){btn.disabled=true;btn.style.opacity='.5';} }
+    else toast('操作失败');
+  }catch(e){ toast('网络错误'); }
+}
 async function removeFriend(friendId){
   if(!confirm('确定删除该好友？')) return;
   try{
@@ -3322,17 +3341,35 @@ async function renderRoomDetail(){
             border:1px solid var(--glass-bd);background:none;color:var(--text-dim);font-size:12px;cursor:pointer">返回</button>
         </div>
       </div>
-      <div class="friend-list">
-        ${(room.members||[]).map(m=>`
-          <div class="friend-item">
-            <div class="friend-avatar">${(m.nickname||'?')[0]}</div>
-            <div class="friend-info">
-              <div class="friend-name">${esc(m.nickname||'?')}</div>
-              <div class="friend-status ${m.isFocusing?'focusing':''}">${m.isFocusing?'🎯 '+esc(m.focusTask||'专注中'):'空闲'}</div>
-            </div>
-            <div class="friend-stats">${m.focusMinutes||0}分钟</div>
-          </div>`).join('')}
+      <div style="display:flex;flex-direction:column;height:calc(100vh - 200px)">
+        <div class="friend-list" style="flex:none;max-height:160px;overflow-y:auto;margin-bottom:10px">
+          ${(room.members||[]).map(m=>`
+            <div class="friend-item">
+              <div class="friend-avatar">${(m.nickname||'?')[0]}</div>
+              <div class="friend-info">
+                <div class="friend-name">${esc(m.nickname||'?')}</div>
+                <div class="friend-status ${m.isFocusing?'focusing':''}">${m.isFocusing?'🎯 '+esc(m.focusTask||'专注中'):'空闲'}</div>
+              </div>
+            </div>`).join('')}
+        </div>
+        <div style="font-size:12px;color:var(--text-faint);letter-spacing:.5px;margin-bottom:6px">💬 聊天</div>
+        <div id="chatMessages" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;
+          padding:10px;border-radius:14px;background:rgba(0,0,0,.12);min-height:200px;max-height:400px"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="chatInput" placeholder="说点什么…" maxlength="200"
+            style="flex:1;background:rgba(0,0,0,.18);border:1px solid var(--glass-bd);border-radius:12px;
+            padding:10px 14px;color:var(--text);font-family:var(--font-ui);font-size:13px;outline:none">
+          <button onclick="sendChat()" style="padding:10px 16px;border:0;border-radius:12px;cursor:pointer;
+            font-size:13px;font-weight:600;color:#201609;
+            background:linear-gradient(180deg,var(--accent-2),var(--accent))">发送</button>
+          <button onclick="sendRoomFlower()" style="padding:10px;border:1px solid var(--glass-bd);border-radius:12px;
+            background:none;cursor:pointer;font-size:16px" title="送花">🌸</button>
+        </div>
       </div>`;
+    // 加载历史消息
+    loadChatMessages();
+    // 绑定回车发送
+    const inp=$('#chatInput'); if(inp) inp.addEventListener('keydown',e=>{ if(e.key==='Enter') sendChat(); });
   }catch(e){ detail.innerHTML='<div class="empty">网络错误</div>'; }
 }
 
@@ -3360,6 +3397,60 @@ async function leaveRoom(){
   }catch(e){ toast('操作失败'); }
 }
 
+async function loadChatMessages(){
+  if(!currentRoom) return;
+  try{
+    const res=await fetch(API_BASE+'/rooms/'+currentRoom+'/messages?limit=50',{headers:authHeaders()});
+    if(!res.ok) return;
+    const msgs=await res.json();
+    const box=$('#chatMessages'); if(!box) return;
+    box.innerHTML='';
+    msgs.reverse().forEach(m=>appendChatMessage(m,false));
+    box.scrollTop=box.scrollHeight;
+  }catch(e){}
+}
+
+function appendChatMessage(msg,scroll){
+  const box=$('#chatMessages'); if(!box) return;
+  const me=getUser();
+  const isMe=msg.userId===(me?me.userId:null);
+  const div=document.createElement('div');
+  div.style.cssText=`display:flex;align-items:flex-start;gap:8px;${isMe?'flex-direction:row-reverse':''}`;
+
+  if(msg.type==='system'||msg.type==='flower'){
+    div.style.justifyContent='center';
+    div.innerHTML=`<span style="font-size:12px;color:var(--text-faint);letter-spacing:.3px">${esc(msg.content)}</span>`;
+  }else{
+    div.innerHTML=`
+      <div style="width:28px;height:28px;border-radius:50%;background:var(--glass-2);display:grid;place-items:center;
+        font-size:12px;flex:none;color:var(--text-dim)">${(msg.nickname||'?')[0]}</div>
+      <div style="max-width:70%">
+        <div style="font-size:11px;color:var(--text-faint);margin-bottom:2px;${isMe?'text-align:right':''}">${esc(msg.nickname||'?')}</div>
+        <div style="padding:8px 12px;border-radius:12px;font-size:13px;color:var(--text);line-height:1.5;
+          background:${isMe?'rgba(var(--glow),.15)':'rgba(0,0,0,.18)'}">${esc(msg.content)}</div>
+      </div>`;
+  }
+  box.appendChild(div);
+  if(scroll!==false) box.scrollTop=box.scrollHeight;
+}
+
+function sendChat(){
+  const inp=$('#chatInput'); if(!inp) return;
+  const content=inp.value.trim(); if(!content) return;
+  if(roomWs && roomWs.readyState===WebSocket.OPEN){
+    roomWs.send(JSON.stringify({type:'chat',content}));
+    inp.value='';
+  }else{
+    toast('连接断开，请重新进入房间');
+  }
+}
+
+function sendRoomFlower(){
+  if(roomWs && roomWs.readyState===WebSocket.OPEN){
+    roomWs.send(JSON.stringify({type:'flower'}));
+  }
+}
+
 function connectRoomWs(roomId){
   if(roomWs){roomWs.close();roomWs=null;}
   const token=getToken();
@@ -3370,6 +3461,10 @@ function connectRoomWs(roomId){
       const msg=JSON.parse(e.data);
       if(msg.type==='focus-start'||msg.type==='focus-end'||msg.type==='join'||msg.type==='leave'){
         renderRoomDetail();
+      }else if(msg.type==='chat'){
+        appendChatMessage(msg);
+      }else if(msg.type==='flower'){
+        appendChatMessage({type:'flower',content:msg.nickname+' 送出了一朵花 🌸'});
       }
     }catch(err){}
   };

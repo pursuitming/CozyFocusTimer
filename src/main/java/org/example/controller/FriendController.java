@@ -2,6 +2,8 @@ package org.example.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.example.dto.FriendDTO;
+import org.example.entity.FriendInteraction;
+import org.example.repository.FriendInteractionRepository;
 import org.example.service.FriendService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -17,6 +19,7 @@ import java.util.Map;
 public class FriendController {
 
     private final FriendService friendService;
+    private final FriendInteractionRepository interactionRepository;
 
     @GetMapping
     public ResponseEntity<List<FriendDTO>> getFriends(Authentication auth) {
@@ -78,5 +81,36 @@ public class FriendController {
     public ResponseEntity<List<FriendDTO>> search(Authentication auth, @RequestParam String q) {
         Long userId = (Long) auth.getPrincipal();
         return ResponseEntity.ok(friendService.searchUsers(q, userId));
+    }
+
+    @PostMapping("/{friendId}/flower")
+    public ResponseEntity<?> sendFlower(Authentication auth, @PathVariable Long friendId) {
+        Long userId = (Long) auth.getPrincipal();
+        FriendInteraction interaction = FriendInteraction.builder()
+                .fromUserId(userId)
+                .toUserId(friendId)
+                .type("flower")
+                .build();
+        interactionRepository.save(interaction);
+        long flowers = interactionRepository.countFlowers(friendId);
+        return ResponseEntity.ok(Map.of("ok", true, "flowers", flowers));
+    }
+
+    @PostMapping("/{friendId}/like")
+    public ResponseEntity<?> sendLike(Authentication auth, @PathVariable Long friendId) {
+        Long userId = (Long) auth.getPrincipal();
+        FriendInteraction interaction = FriendInteraction.builder()
+                .fromUserId(userId)
+                .toUserId(friendId)
+                .type("like")
+                .build();
+        interactionRepository.save(interaction);
+        return ResponseEntity.ok(Map.of("ok", true));
+    }
+
+    @GetMapping("/{friendId}/flowers")
+    public ResponseEntity<?> getFlowers(Authentication auth, @PathVariable Long friendId) {
+        long flowers = interactionRepository.countFlowers(friendId);
+        return ResponseEntity.ok(Map.of("flowers", flowers));
     }
 }
