@@ -3,8 +3,11 @@ package org.example.controller;
 import lombok.RequiredArgsConstructor;
 import org.example.dto.FriendDTO;
 import org.example.entity.FriendInteraction;
+import org.example.entity.User;
 import org.example.repository.FriendInteractionRepository;
+import org.example.repository.UserRepository;
 import org.example.service.FriendService;
+import org.example.websocket.NotificationWebSocketHandler;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -20,6 +23,8 @@ public class FriendController {
 
     private final FriendService friendService;
     private final FriendInteractionRepository interactionRepository;
+    private final NotificationWebSocketHandler notificationHandler;
+    private final UserRepository userRepository;
 
     @GetMapping
     public ResponseEntity<List<FriendDTO>> getFriends(Authentication auth) {
@@ -93,6 +98,17 @@ public class FriendController {
                 .build();
         interactionRepository.save(interaction);
         long flowers = interactionRepository.countFlowers(friendId);
+
+        // 推送通知给接收方
+        User sender = userRepository.findById(userId).orElse(null);
+        String nickname = sender != null ? sender.getNickname() : "好友";
+        notificationHandler.sendToUser(friendId, Map.of(
+                "type", "flower",
+                "fromUserId", userId,
+                "fromNickname", nickname,
+                "message", nickname + " 送了你一朵花 🌸"
+        ));
+
         return ResponseEntity.ok(Map.of("ok", true, "flowers", flowers));
     }
 
@@ -105,6 +121,17 @@ public class FriendController {
                 .type("like")
                 .build();
         interactionRepository.save(interaction);
+
+        // 推送通知给接收方
+        User sender = userRepository.findById(userId).orElse(null);
+        String nickname = sender != null ? sender.getNickname() : "好友";
+        notificationHandler.sendToUser(friendId, Map.of(
+                "type", "like",
+                "fromUserId", userId,
+                "fromNickname", nickname,
+                "message", nickname + " 给你点了赞 👍"
+        ));
+
         return ResponseEntity.ok(Map.of("ok", true));
     }
 

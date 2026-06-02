@@ -76,6 +76,18 @@ public class RoomService {
         }).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
+    public List<RoomDTO> getPublicRooms(Long userId) {
+        // 查询用户已加入的房间ID
+        List<Long> myRoomIds = memberRepository.findByUserId(userId).stream()
+                .map(RoomMember::getRoomId)
+                .collect(Collectors.toList());
+        // 返回用户未加入的房间
+        return roomRepository.findAll().stream()
+                .filter(room -> !myRoomIds.contains(room.getId()))
+                .map(this::toDTO)
+                .collect(Collectors.toList());
+    }
+
     @Transactional
     public void updateFocusStatus(Long roomId, Long userId, String task) {
         RoomMember member = memberRepository.findByRoomIdAndUserId(roomId, userId)

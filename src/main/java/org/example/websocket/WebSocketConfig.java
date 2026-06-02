@@ -12,10 +12,13 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 public class WebSocketConfig implements WebSocketConfigurer {
 
     private final RoomWebSocketHandler roomWebSocketHandler;
+    private final NotificationWebSocketHandler notificationWebSocketHandler;
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(roomWebSocketHandler, "/ws/room/{roomId}")
+                .setAllowedOrigins("*");
+        registry.addHandler(notificationWebSocketHandler, "/ws/notifications")
                 .setAllowedOrigins("*");
     }
 }

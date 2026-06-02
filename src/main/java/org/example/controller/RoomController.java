@@ -68,6 +68,12 @@ public class RoomController {
         return ResponseEntity.ok(roomService.getMyRooms(userId));
     }
 
+    @GetMapping("/public")
+    public ResponseEntity<List<RoomDTO>> publicRooms(Authentication auth) {
+        Long userId = (Long) auth.getPrincipal();
+        return ResponseEntity.ok(roomService.getPublicRooms(userId));
+    }
+
     @PostMapping("/{id}/focus")
     public ResponseEntity<?> updateFocus(Authentication auth, @PathVariable Long id, @RequestBody Map<String, String> body) {
         Long userId = (Long) auth.getPrincipal();
